@@ -158,7 +158,7 @@ export function buildServer(env: Env, props: Props, revokeGrants: () => Promise<
 					.optional()
 					.describe('Optional chain filter as Kroger names it, e.g. KROGER, SMITHS, KINGSOOPERS, FREDMEYER, RALPHS'),
 			}),
-			annotations: { readOnlyHint: true, openWorldHint: true },
+			annotations: { title: 'Find stores near a ZIP code', readOnlyHint: true, openWorldHint: true },
 		},
 		async ({ zip, radius_miles, limit, chain }) =>
 			run(async () => {
@@ -178,9 +178,9 @@ export function buildServer(env: Env, props: Props, revokeGrants: () => Promise<
 		{
 			title: 'Set preferred store',
 			description:
-				'Save the store used for prices, stock and aisle locations in later searches. Use a locationId from find_stores. Only the store id and name are saved, encrypted, until the user disconnects.',
+				'Save the store used for prices, stock and aisle locations in later searches. Use a locationId from find_stores. Only the store id, name and address are saved, encrypted, until the user disconnects.',
 			inputSchema: z.object({ location_id: LOCATION_ID }),
-			annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+			annotations: { title: 'Set preferred store', readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
 		},
 		async ({ location_id }) =>
 			run(async () => {
@@ -198,7 +198,7 @@ export function buildServer(env: Env, props: Props, revokeGrants: () => Promise<
 			title: 'Get preferred store',
 			description: 'Return the saved preferred store, or null if none is set yet.',
 			inputSchema: z.object({}),
-			annotations: { readOnlyHint: true, openWorldHint: false },
+			annotations: { title: 'Get preferred store', readOnlyHint: true, openWorldHint: false },
 		},
 		async () =>
 			run(async () => {
@@ -223,7 +223,7 @@ export function buildServer(env: Env, props: Props, revokeGrants: () => Promise<
 				limit_per_term: z.number().int().min(1).max(10).default(5).describe('Results per term (default 5)'),
 				pickup_only: z.boolean().default(false).describe('Only return items offered for store pickup'),
 			}),
-			annotations: { readOnlyHint: true, openWorldHint: true },
+			annotations: { title: 'Search products', readOnlyHint: true, openWorldHint: true },
 		},
 		async ({ terms, location_id, limit_per_term, pickup_only }) =>
 			run(async () => {
@@ -264,7 +264,7 @@ export function buildServer(env: Env, props: Props, revokeGrants: () => Promise<
 					.boolean()
 					.describe('True only if the user has seen this exact list in the chat and said to add it'),
 			}),
-			annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+			annotations: { title: 'Add to pickup cart', readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 		},
 		async ({ items, user_confirmed }) =>
 			run(async () => {
@@ -319,7 +319,7 @@ export function buildServer(env: Env, props: Props, revokeGrants: () => Promise<
 				title: z.string().max(60).optional().describe('Heading, e.g. "Butter chicken: staged list"'),
 				in_cart: z.boolean().default(false).describe('True if these were already added to the cart'),
 			}),
-			annotations: { readOnlyHint: true, openWorldHint: true },
+			annotations: { title: 'Show product photos', readOnlyHint: true, openWorldHint: true },
 			_meta: { ui: { resourceUri: PRODUCTS_VIEW_URI }, 'ui/resourceUri': PRODUCTS_VIEW_URI },
 		},
 		async ({ items, title, in_cart }) =>
@@ -387,7 +387,7 @@ export function buildServer(env: Env, props: Props, revokeGrants: () => Promise<
 			inputSchema: z.object({
 				with_details: z.boolean().default(true).describe('Also fetch each item\'s description and price (one product lookup)'),
 			}),
-			annotations: { readOnlyHint: true, openWorldHint: true },
+			annotations: { title: 'Items added recently', readOnlyHint: true, openWorldHint: true },
 		},
 		async ({ with_details }) =>
 			run(async () => {
@@ -414,7 +414,7 @@ export function buildServer(env: Env, props: Props, revokeGrants: () => Promise<
 			title: 'Forget recent adds',
 			description: 'Forget the list of recently added items kept by this server. Does not change the actual cart.',
 			inputSchema: z.object({}),
-			annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+			annotations: { title: 'Forget recent adds', readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
 		},
 		async () =>
 			run(async () => {
@@ -430,7 +430,7 @@ export function buildServer(env: Env, props: Props, revokeGrants: () => Promise<
 			description:
 				'Permanently delete everything this server stores for the user (Kroger sign-in tokens, preferred store, recent adds) and end this connection. Only call this when the user explicitly asks to disconnect. Their Kroger cart is not changed.',
 			inputSchema: z.object({ confirm: z.literal(true).describe('Must be true') }),
-			annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+			annotations: { title: 'Disconnect and delete my data', readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
 		},
 		async () =>
 			run(async () => {
