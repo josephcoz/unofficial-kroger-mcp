@@ -1,3 +1,5 @@
+<img src="assets/logo.svg" width="96" alt="">
+
 # unofficial-kroger-mcp
 
 A hosted, multi-user [MCP](https://modelcontextprotocol.io) server that lets an AI assistant search groceries and add them to **your own** pickup cart at Kroger-family stores (Kroger, Smith's, King Soopers, Fred Meyer, Ralphs, QFC, Fry's, Harris Teeter and others).

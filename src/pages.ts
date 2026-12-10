@@ -29,6 +29,7 @@ nav{display:flex;gap:1.1rem;flex-wrap:wrap;font-size:.95rem;margin:0 0 2rem}
 nav a{color:var(--muted);text-decoration:none}
 nav a:hover{color:var(--accent)}
 h3{font-size:1rem;margin:1.4rem 0 .3rem}
+.logo{display:block;margin:0 0 .6rem -.4rem}
 table{border-collapse:collapse;width:100%;font-size:.95rem}
 td,th{text-align:left;vertical-align:top;padding:.45rem .5rem;border-bottom:1px solid var(--line)}
 .actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.2rem}
@@ -47,6 +48,7 @@ function layout(site: Site, title: string, body: string, script = '', descriptio
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escape(title)}</title>
 <meta name="description" content="${escape(description)}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>${CSS}</style></head>
 <body><main>
 <nav><a href="/">Home</a><a href="/docs">Docs</a><a href="/privacy-policy">Privacy</a><a href="/terms">Terms</a><a href="${escape(site.source)}">Source</a></nav>
@@ -65,7 +67,7 @@ export function htmlResponse(html: string, status = 200, headers = new Headers()
 	if (!headers.has('Content-Security-Policy')) {
 		headers.set(
 			'Content-Security-Policy',
-			"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+			"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
 		);
 	}
 	headers.set('X-Content-Type-Options', 'nosniff');
@@ -81,7 +83,8 @@ export function landingPage(site: Site): string {
 	return layout(
 		site,
 		`${site.name}: grocery cart for AI assistants`,
-		`<h1>${escape(site.name)}</h1>
+		`<img class="logo" src="/logo.svg" width="88" height="88" alt="">
+<h1>${escape(site.name)}</h1>
 <p class="lede">Let your AI assistant build your grocery list, show you photos of what it picked, and fill your pickup cart at Kroger-family stores, signed in with your own account.</p>
 <p class="notice"><strong>Unofficial and open source.</strong> This is a free personal project. It is not affiliated with, endorsed by or sponsored by The Kroger Co. It uses Kroger's public developer API, and it can never check out or pay for anything: you do that yourself on your store's site or app.</p>
 

@@ -188,6 +188,10 @@ try {
 			assert.match(html, text);
 			assert.match(html, /not affiliated with, endorsed by or sponsored by The Kroger Co/i);
 		}
+		const logo = await fetch(`${ORIGIN}/favicon.svg`);
+		assert.equal(logo.status, 200);
+		assert.equal(logo.headers.get('content-type'), 'image/svg+xml');
+		assert.match(await logo.text(), /#D31245/);
 		const old = await fetch(`${ORIGIN}/privacy`, { redirect: 'manual' });
 		assert.equal(old.status, 301);
 		assert.equal(old.headers.get('location'), `${ORIGIN}/privacy-policy`);

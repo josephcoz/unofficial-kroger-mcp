@@ -22,6 +22,7 @@ import { newKey, randomId } from './crypto';
 import { AppBudget, KrogerUser, type Env } from './durable';
 import * as kroger from './kroger';
 import { buildServer, type Props } from './mcp';
+import LOGO_SVG from '../assets/logo.svg';
 import { consentPage, docsPage, htmlResponse, landingPage, messagePage, privacyPolicyPage, termsPage, type Site } from './pages';
 
 export { AppBudget, KrogerUser };
@@ -152,13 +153,19 @@ const defaultHandler = {
 		if ((m === 'GET' || m === 'HEAD') && pages[pathname]) {
 			return htmlResponse(pages[pathname](site(env)), 200, new Headers({ 'Cache-Control': 'public, max-age=300' }));
 		}
+		if ((m === 'GET' || m === 'HEAD') && (pathname === '/logo.svg' || pathname === '/favicon.svg')) {
+			return new Response(LOGO_SVG, {
+				headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' },
+			});
+		}
+		if (m === 'GET' && pathname === '/favicon.ico') return Response.redirect(env.PUBLIC_ORIGIN + '/favicon.svg', 301);
 		const moved: Record<string, string> = { '/privacy': '/privacy-policy', '/docs/': '/docs', '/terms-of-use': '/terms', '/support': '/docs#support' };
 		if (m === 'GET' && moved[pathname]) return Response.redirect(env.PUBLIC_ORIGIN + moved[pathname], 301);
 		if (m === 'GET' && pathname === '/authorize') return showConsent(request, env);
 		if (m === 'POST' && pathname === '/authorize') return decideConsent(request, env);
 		if (m === 'GET' && pathname === '/callback') return krogerCallback(request, env);
 		if (m === 'GET' && pathname === '/robots.txt') {
-			return new Response('User-agent: *\nAllow: /$\nAllow: /docs\nAllow: /privacy-policy\nAllow: /terms\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain' } });
+			return new Response('User-agent: *\nAllow: /$\nAllow: /docs\nAllow: /privacy-policy\nAllow: /terms\nAllow: /logo.svg\nAllow: /favicon.svg\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain' } });
 		}
 		return new Response('Not found\n', { status: 404, headers: { 'Content-Type': 'text/plain' } });
 	},
