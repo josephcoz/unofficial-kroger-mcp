@@ -1,0 +1,18 @@
+{
+  "manifest_version": "0.3",
+  "name": "grocery-cart-local",
+  "display_name": "Grocery Cart (local, unofficial)",
+  "version": "0.1.0",
+  "description": "Connects Claude Desktop to a locally running unofficial-kroger-mcp server at http://localhost:8000/mcp. Not affiliated with or endorsed by Kroger.",
+  "author": { "name": "Joe Cosby-Johnson" },
+  "license": "MIT",
+  "server": {
+    "type": "node",
+    "entry_point": "node_modules/mcp-remote/dist/proxy.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/node_modules/mcp-remote/dist/proxy.js", "http://localhost:8000/mcp"]
+    }
+  },
+  "compatibility": { "platforms": ["darwin", "win32", "linux"], "runtimes": { "node": ">=20.0.0" } }
+}

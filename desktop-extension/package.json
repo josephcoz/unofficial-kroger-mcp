@@ -1,0 +1,8 @@
+{
+  "name": "grocery-cart-local-extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Claude Desktop extension that bridges to a locally running unofficial-kroger-mcp server",
+  "license": "MIT",
+  "dependencies": { "mcp-remote": "0.16.7" }
+}

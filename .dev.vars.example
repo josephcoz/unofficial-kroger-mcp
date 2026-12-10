@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `wrangler dev`. Never commit .dev.vars.
+PUBLIC_ORIGIN=http://localhost:8787
+KROGER_CLIENT_ID=your-kroger-client-id
+KROGER_CLIENT_SECRET=your-kroger-client-secret

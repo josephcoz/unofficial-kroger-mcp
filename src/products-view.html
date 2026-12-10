@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Products</title>
+<style>
+	:root {
+		color-scheme: light dark;
+		--bg: transparent;
+		--card: light-dark(#ffffff, #1f1f1e);
+		--line: light-dark(#e4e2dc, #3a3936);
+		--text: light-dark(#1d1c1a, #ecebe7);
+		--muted: light-dark(#6b6964, #a3a19b);
+		--promo: light-dark(#a33b12, #f0a07a);
+		--warn: light-dark(#8a5a00, #e6b64c);
+		--photo: #ffffff;
+		font-family: var(--font-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
+	}
+	:root[data-theme="light"] { color-scheme: light; }
+	:root[data-theme="dark"] { color-scheme: dark; }
+	* { box-sizing: border-box; }
+	body { margin: 0; padding: 4px 2px 8px; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.35; }
+	header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 2px 10px; }
+	h1 { font-size: 15px; font-weight: 600; margin: 0; }
+	.summary { color: var(--muted); font-size: 13px; white-space: nowrap; }
+	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+	.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+	/* Photos are shown whole, as Kroger serves them: no cropping, filters or overlays. */
+	.photo { background: var(--photo); aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; padding: 8px; }
+	.photo img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+	.photo .none { color: #6b6964; font-size: 12px; text-align: center; }
+	.body { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+	.desc { font-weight: 500; }
+	.meta { color: var(--muted); font-size: 12.5px; }
+	.price { margin-top: auto; padding-top: 4px; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+	.price .now { font-weight: 600; }
+	.price .promo { color: var(--promo); }
+	.price .was { color: var(--muted); text-decoration: line-through; font-size: 12px; margin-left: 4px; }
+	.qty { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+	.flag { color: var(--warn); font-size: 12px; }
+	.missing { opacity: 0.75; }
+	footer { color: var(--muted); font-size: 12px; margin: 10px 2px 0; }
+	.empty { color: var(--muted); padding: 12px 2px; }
+</style>
+</head>
+<body>
+<header><h1 id="title">Products</h1><span class="summary" id="summary"></span></header>
+<div class="grid" id="grid"><div class="empty">Loading photos…</div></div>
+<footer id="footer">Nothing is added to your cart from this view.</footer>
+<script>
+(function () {
+	var nextId = 1;
+	var pending = {};
+	function send(msg) { window.parent.postMessage(msg, '*'); }
+	function request(method, params) {
+		var id = nextId++;
+		send({ jsonrpc: '2.0', id: id, method: method, params: params });
+		return new Promise(function (resolve, reject) { pending[id] = { resolve: resolve, reject: reject }; });
+	}
+	function notify(method, params) { send({ jsonrpc: '2.0', method: method, params: params || {} }); }
+
+	function money(n) { return '$' + Number(n).toFixed(2); }
+	function el(tag, cls, text) {
+		var e = document.createElement(tag);
+		if (cls) e.className = cls;
+		if (text != null) e.textContent = text;
+		return e;
+	}
+
+	var lastHeight = 0;
+	function reportSize() {
+		var h = Math.ceil(document.documentElement.scrollHeight);
+		if (h !== lastHeight) { lastHeight = h; notify('ui/notifications/size-changed', { height: h }); }
+	}
+
+	function applyTheme(ctx) {
+		if (!ctx) return;
+		if (ctx.theme === 'light' || ctx.theme === 'dark') document.documentElement.setAttribute('data-theme', ctx.theme);
+		var vars = ctx.styles && ctx.styles.variables;
+		if (vars) for (var k in vars) if (vars[k]) document.documentElement.style.setProperty(k, vars[k]);
+	}
+
+	function render(data) {
+		var grid = document.getElementById('grid');
+		grid.textContent = '';
+		var items = (data && data.products) || [];
+		document.getElementById('title').textContent = (data && data.title) || 'Products';
+		if (!items.length) { grid.appendChild(el('div', 'empty', 'No products to show.')); reportSize(); return; }
+		var total = 0, priced = 0, units = 0;
+		items.forEach(function (p) {
+			var card = el('div', 'card' + (p.found ? '' : ' missing'));
+			var photo = el('div', 'photo');
+			if (p.image) {
+				var img = document.createElement('img');
+				img.src = p.image;
+				img.alt = p.description || p.upc;
+				img.loading = 'lazy';
+				img.onload = reportSize;
+				img.onerror = function () { photo.textContent = ''; photo.appendChild(el('div', 'none', 'Photo unavailable')); reportSize(); };
+				photo.appendChild(img);
+			} else {
+				photo.appendChild(el('div', 'none', p.found ? 'No photo' : 'Not found at this store'));
+			}
+			card.appendChild(photo);
+			var body = el('div', 'body');
+			body.appendChild(el('div', 'desc', p.description || p.upc));
+			var meta = [p.brand, p.size].filter(Boolean).join(' · ');
+			if (meta) body.appendChild(el('div', 'meta', meta));
+			if (p.note) body.appendChild(el('div', 'flag', p.note));
+			if (p.stockLevel === 'TEMPORARILY_OUT_OF_STOCK') body.appendChild(el('div', 'flag', 'Out of stock'));
+			else if (p.stockLevel === 'LOW') body.appendChild(el('div', 'flag', 'Low stock'));
+			var row = el('div', 'price');
+			var priceBox = el('span');
+			var q = p.quantity || 1;
+			if (p.price && (p.price.promo != null || p.price.regular != null)) {
+				var promo = p.price.promo != null && p.price.regular != null && p.price.promo < p.price.regular;
+				var now = promo ? p.price.promo : (p.price.regular != null ? p.price.regular : p.price.promo);
+				priceBox.appendChild(el('span', 'now' + (promo ? ' promo' : ''), money(now)));
+				if (promo) priceBox.appendChild(el('span', 'was', money(p.price.regular)));
+				total += now * q; priced++;
+			}
+			units += q;
+			row.appendChild(priceBox);
+			if (p.quantity) row.appendChild(el('span', 'qty', '× ' + q));
+			body.appendChild(row);
+			card.appendChild(body);
+			grid.appendChild(card);
+		});
+		var hasQty = items.some(function (p) { return p.quantity; });
+		var summary = items.length + (items.length === 1 ? ' item' : ' items');
+		if (hasQty && priced) summary += ' · about ' + money(total) + (priced < items.length ? ' (priced items)' : '');
+		document.getElementById('summary').textContent = summary;
+		document.getElementById('footer').textContent = data.added
+			? 'These are in your cart. Review and check out on your store\'s website or app.'
+			: 'Not in your cart yet. Nothing is added until you confirm.';
+		reportSize();
+	}
+
+	window.addEventListener('message', function (ev) {
+		var m = ev.data;
+		if (!m || m.jsonrpc !== '2.0') return;
+		if (m.id != null && pending[m.id] && !m.method) {
+			var p = pending[m.id]; delete pending[m.id];
+			if (m.error) p.reject(m.error); else p.resolve(m.result);
+			return;
+		}
+		if (m.method === 'ui/notifications/tool-result') render((m.params && m.params.structuredContent) || {});
+		else if (m.method === 'ui/notifications/host-context-changed') applyTheme(m.params);
+		else if (m.method === 'ui/resource-teardown' && m.id != null) send({ jsonrpc: '2.0', id: m.id, result: {} });
+		else if (m.method === 'ping' && m.id != null) send({ jsonrpc: '2.0', id: m.id, result: {} });
+	});
+
+	request('ui/initialize', {
+		appInfo: { name: 'grocery-products-view', version: '0.1.0' },
+		appCapabilities: {},
+		protocolVersion: '2026-01-26'
+	}).then(function (res) {
+		applyTheme(res && res.hostContext);
+		notify('ui/notifications/initialized');
+		reportSize();
+	}, function () { notify('ui/notifications/initialized'); });
+
+	if (window.ResizeObserver) new ResizeObserver(reportSize).observe(document.body);
+})();
+</script>
+</body>
+</html>

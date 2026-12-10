@@ -1,0 +1,57 @@
+{
+	// unofficial-kroger-mcp: a remote MCP server on Cloudflare Workers (free tier).
+	// Self-hosting? Change "name", "routes" and PUBLIC_ORIGIN, create the KV namespace,
+	// and set the two secrets. See README.md.
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "unofficial-kroger-mcp",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-11-20",
+	// nodejs_compat: the MCP SDK. global_fetch_strictly_public: required by the OAuth
+	// library when it fetches Client ID Metadata Documents (CIMD) from client URLs.
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"workers_dev": false,
+	"routes": [{ "pattern": "grocery-mcp.josephcoz.com", "custom_domain": true }],
+
+	// OAuth clients, grants and tokens (workers-oauth-provider). Tokens are stored as hashes;
+	// grant props (each user's encryption key) are encrypted with a key only the token holder has.
+	"kv_namespaces": [{ "binding": "OAUTH_KV", "id": "f5b25e780fed4ecfae75f99e5d471e7a" }],
+
+	// KrogerUser: one object per connected user. Holds that user's Kroger tokens (AES-GCM
+	// encrypted with a key that lives only in their OAuth grant) and serializes refreshes,
+	// because Kroger refresh tokens are single-use. AppBudget: one object that keeps the
+	// whole app under Kroger's per-app daily limits.
+	"durable_objects": {
+		"bindings": [
+			{ "name": "USERS", "class_name": "KrogerUser" },
+			{ "name": "BUDGET", "class_name": "AppBudget" }
+		]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["KrogerUser", "AppBudget"] }],
+
+	// Per-key request limits (Workers Rate Limiting). namespace_id is any number unique in your account.
+	"ratelimits": [
+		{ "name": "MCP_RATE", "namespace_id": "7301", "simple": { "limit": 30, "period": 60 } },
+		{ "name": "AUTH_RATE", "namespace_id": "7302", "simple": { "limit": 20, "period": 60 } }
+	],
+
+	// Set with `wrangler secret put` in production. Locally, `wrangler dev` reads them from
+	// .dev.vars or, when there is none, from the process environment (only these two keys).
+	"secrets": { "required": ["KROGER_CLIENT_ID", "KROGER_CLIENT_SECRET"] },
+
+	"vars": {
+		"PUBLIC_ORIGIN": "https://grocery-mcp.josephcoz.com",
+		"SERVICE_NAME": "Unofficial Kroger MCP",
+		"SOURCE_URL": "https://github.com/josephcoz/unofficial-kroger-mcp",
+		"KROGER_API_BASE": "https://api.kroger.com/v1",
+		// Whole app, per UTC day. Kroger's public limits are 10,000 product, 5,000 cart and
+		// 1,600 location calls (per endpoint) a day, shared by every user of one Kroger app.
+		"APP_PRODUCT_CALLS_PER_DAY": "9500",
+		"APP_CART_CALLS_PER_DAY": "4750",
+		"APP_LOCATION_CALLS_PER_DAY": "1500",
+		// Each user, per UTC day.
+		"USER_PRODUCT_CALLS_PER_DAY": "200",
+		"USER_CART_CALLS_PER_DAY": "60",
+		"USER_LOCATION_CALLS_PER_DAY": "20"
+	},
+	"observability": { "enabled": true }
+}
