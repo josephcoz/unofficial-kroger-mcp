@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.josephcoz/unofficial-kroger-mcp",
+  "title": "Unofficial Kroger MCP",
+  "description": "Hosted Kroger MCP server: search your store and fill your own pickup cart. No API key needed.",
+  "websiteUrl": "https://grocery-mcp.josephcoz.com",
+  "repository": {
+    "url": "https://github.com/josephcoz/unofficial-kroger-mcp",
+    "source": "github",
+    "id": "1490816954"
+  },
+  "version": "0.1.0",
+  "icons": [
+    { "src": "https://grocery-mcp.josephcoz.com/logo.svg", "mimeType": "image/svg+xml" }
+  ],
+  "remotes": [
+    { "type": "streamable-http", "url": "https://grocery-mcp.josephcoz.com/mcp" }
+  ]
+}
