@@ -1,0 +1,27 @@
+# Publishes packages/pypi to PyPI with Trusted Publishing (no API token stored anywhere).
+# Run it from the Actions tab ("Run workflow"), or push a tag like pypi-v0.1.0.
+name: Publish Python bridge to PyPI
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['pypi-v*']
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build
+        run: |
+          python -m pip install --upgrade build
+          python -m build packages/pypi --outdir dist
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@release/v1

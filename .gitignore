@@ -6,3 +6,8 @@ node_modules/
 *.log
 .DS_Store
 *.mcpb
+
+# Python bridge build output
+__pycache__/
+*.egg-info/
+packages/pypi/dist/

@@ -4,11 +4,19 @@
 
 **A free, hosted Kroger MCP server: no Kroger API key, no install.** Connect at `https://grocery-mcp.josephcoz.com/mcp` ([setup for Claude and ChatGPT](https://grocery-mcp.josephcoz.com/docs#connect)).
 
+Clients that only run local (stdio) servers can use a one-line bridge instead: `npx -y unofficial-kroger-mcp` ([npm](packages/npm)) or `uvx unofficial-kroger-mcp` ([PyPI](packages/pypi), no Node needed). Either opens your browser to sign in the first time.
+
 A hosted, multi-user [MCP](https://modelcontextprotocol.io) server that lets an AI assistant search groceries and add them to **your own** pickup cart at Kroger-family stores (Kroger, Smith's, King Soopers, Fred Meyer, Ralphs, QFC, Fry's, Harris Teeter and others).
 
 Paste one URL into Claude, ChatGPT or any MCP client that supports remote servers, sign in with your store account, and ask for what you need. It never checks out; Kroger's public API can't.
 
 > **Unofficial.** This project is not affiliated with, endorsed by or sponsored by The Kroger Co. or any of its stores. Store names are trademarks of their owners. It uses Kroger's public developer API under [Kroger's developer terms](https://developer.kroger.com/terms).
+
+## Try it on Glama
+
+[![josephcoz/unofficial-kroger-mcp MCP server](https://glama.ai/mcp/servers/josephcoz/unofficial-kroger-mcp/badges/card.svg)](https://glama.ai/mcp/servers/josephcoz/unofficial-kroger-mcp)
+
+The [Glama listing](https://glama.ai/mcp/servers/josephcoz/unofficial-kroger-mcp) lets you browse the tools, check the server's quality score and try it in the [MCP Inspector](https://glama.ai/mcp/inspector) before connecting it to your assistant.
 
 ## Tools
 

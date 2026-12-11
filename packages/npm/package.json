@@ -1,0 +1,16 @@
+{
+  "name": "unofficial-kroger-mcp",
+  "version": "0.1.0",
+  "description": "Connect any stdio MCP client to the hosted Unofficial Kroger MCP server (grocery search and pickup cart for Kroger-family stores). No Kroger API key needed.",
+  "mcpName": "io.github.josephcoz/unofficial-kroger-mcp",
+  "type": "module",
+  "bin": { "unofficial-kroger-mcp": "bin/unofficial-kroger-mcp.js" },
+  "files": ["bin", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "dependencies": { "mcp-remote": "0.18.1" },
+  "license": "MIT",
+  "homepage": "https://grocery-mcp.josephcoz.com",
+  "repository": { "type": "git", "url": "git+https://github.com/josephcoz/unofficial-kroger-mcp.git", "directory": "packages/npm" },
+  "bugs": "https://github.com/josephcoz/unofficial-kroger-mcp/issues",
+  "keywords": ["mcp", "mcp-server", "model-context-protocol", "kroger", "grocery", "smiths", "king-soopers", "fred-meyer", "ralphs", "claude", "chatgpt"]
+}

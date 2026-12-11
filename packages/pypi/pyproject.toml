@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "unofficial-kroger-mcp"
+version = "0.1.0"
+description = "Connect any stdio MCP client to the hosted Unofficial Kroger MCP server (grocery search and pickup cart for Kroger-family stores). No Kroger API key needed."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = ["mcp>=2.3,<3"]
+keywords = ["mcp", "mcp-server", "model-context-protocol", "kroger", "grocery", "smiths", "king-soopers", "claude", "chatgpt"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Communications :: Chat",
+]
+
+[project.urls]
+Homepage = "https://grocery-mcp.josephcoz.com"
+Documentation = "https://grocery-mcp.josephcoz.com/docs"
+Source = "https://github.com/josephcoz/unofficial-kroger-mcp"
+Issues = "https://github.com/josephcoz/unofficial-kroger-mcp/issues"
+
+[project.scripts]
+unofficial-kroger-mcp = "unofficial_kroger_mcp.bridge:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/unofficial_kroger_mcp"]
