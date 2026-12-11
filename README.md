@@ -2,6 +2,8 @@
 
 # unofficial-kroger-mcp
 
+**A free, hosted Kroger MCP server: no Kroger API key, no install.** Connect at `https://grocery-mcp.josephcoz.com/mcp` ([setup for Claude and ChatGPT](https://grocery-mcp.josephcoz.com/docs#connect)).
+
 A hosted, multi-user [MCP](https://modelcontextprotocol.io) server that lets an AI assistant search groceries and add them to **your own** pickup cart at Kroger-family stores (Kroger, Smith's, King Soopers, Fred Meyer, Ralphs, QFC, Fry's, Harris Teeter and others).
 
 Paste one URL into Claude, ChatGPT or any MCP client that supports remote servers, sign in with your store account, and ask for what you need. It never checks out; Kroger's public API can't.

@@ -23,7 +23,8 @@ import { AppBudget, KrogerUser, type Env } from './durable';
 import * as kroger from './kroger';
 import { buildServer, type Props } from './mcp';
 import LOGO_SVG from '../assets/logo.svg';
-import { consentPage, docsPage, htmlResponse, landingPage, messagePage, privacyPolicyPage, termsPage, type Site } from './pages';
+import OG_PNG from '../assets/og.png';
+import { consentPage, docsPage, htmlResponse, landingPage, llmsTxt, messagePage, privacyPolicyPage, robotsTxt, sitemapXml, termsPage, type Site } from './pages';
 
 export { AppBudget, KrogerUser };
 
@@ -164,8 +165,19 @@ const defaultHandler = {
 		if (m === 'GET' && pathname === '/authorize') return showConsent(request, env);
 		if (m === 'POST' && pathname === '/authorize') return decideConsent(request, env);
 		if (m === 'GET' && pathname === '/callback') return krogerCallback(request, env);
-		if (m === 'GET' && pathname === '/robots.txt') {
-			return new Response('User-agent: *\nAllow: /$\nAllow: /docs\nAllow: /privacy-policy\nAllow: /terms\nAllow: /logo.svg\nAllow: /favicon.svg\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain' } });
+		const text: Record<string, [string, (s: Site) => string]> = {
+			'/robots.txt': ['text/plain; charset=utf-8', robotsTxt],
+			'/llms.txt': ['text/plain; charset=utf-8', llmsTxt],
+			'/sitemap.xml': ['application/xml; charset=utf-8', sitemapXml],
+		};
+		if ((m === 'GET' || m === 'HEAD') && text[pathname]) {
+			const [type, render] = text[pathname];
+			return new Response(render(site(env)), { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600' } });
+		}
+		if ((m === 'GET' || m === 'HEAD') && pathname === '/og.png') {
+			return new Response(OG_PNG, {
+				headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' },
+			});
 		}
 		return new Response('Not found\n', { status: 404, headers: { 'Content-Type': 'text/plain' } });
 	},

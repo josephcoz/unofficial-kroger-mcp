@@ -43,13 +43,35 @@ export interface Site {
 
 export const POLICY_DATE = 'December 9, 2026';
 
-function layout(site: Site, title: string, body: string, script = '', description = DEFAULT_DESCRIPTION): string {
+interface PageMeta {
+	// Public, indexable path: adds a canonical link and social preview tags.
+	path?: string;
+	// Extra <head> markup, e.g. JSON-LD.
+	head?: string;
+}
+
+function layout(site: Site, title: string, body: string, script = '', description = DEFAULT_DESCRIPTION, meta: PageMeta = {}): string {
+	const url = meta.path ? site.origin + meta.path : '';
+	const social = url
+		? `<link rel="canonical" href="${escape(url)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${escape(site.name)}">
+<meta property="og:title" content="${escape(title)}">
+<meta property="og:description" content="${escape(description)}">
+<meta property="og:url" content="${escape(url)}">
+<meta property="og:image" content="${escape(site.origin)}/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kroger MCP server: grocery photo cards in a Claude chat">
+<meta name="twitter:card" content="summary_large_image">
+`
+		: '<meta name="robots" content="noindex">\n';
 	return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escape(title)}</title>
 <meta name="description" content="${escape(description)}">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<style>${CSS}</style></head>
+${social}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+${meta.head ?? ''}<style>${CSS}</style></head>
 <body><main>
 <nav><a href="/">Home</a><a href="/docs">Docs</a><a href="/privacy-policy">Privacy</a><a href="/terms">Terms</a><a href="${escape(site.source)}">Source</a></nav>
 ${body}
@@ -82,10 +104,10 @@ export function landingPage(site: Site): string {
 	const mcpUrl = `${site.origin}/mcp`;
 	return layout(
 		site,
-		`${site.name}: grocery cart for AI assistants`,
+		'Kroger MCP Server (Unofficial) for Claude and ChatGPT: no API key needed',
 		`<img class="logo" src="/logo.svg" width="88" height="88" alt="">
 <h1>${escape(site.name)}</h1>
-<p class="lede">Let your AI assistant build your grocery list, show you photos of what it picked, and fill your pickup cart at Kroger-family stores, signed in with your own account.</p>
+<p class="lede">A free, hosted Kroger MCP server. Let your AI assistant build your grocery list, show you photos of what it picked, and fill your pickup cart at Kroger-family stores, signed in with your own account.</p>
 <p class="notice"><strong>Unofficial and open source.</strong> This is a free personal project. It is not affiliated with, endorsed by or sponsored by The Kroger Co. It uses Kroger's public developer API, and it can never check out or pay for anything: you do that yourself on your store's site or app.</p>
 
 <div class="card">
@@ -112,6 +134,9 @@ export function landingPage(site: Site): string {
 <h2>Your data</h2>
 <p>It keeps only what it needs (your encrypted sign-in tokens, your chosen store, and a 24-hour record of what it added) and deletes everything when you disconnect or after 90 days without use. Searches aren't stored. Read the <a href="/privacy-policy">privacy policy</a>.</p>
 
+<h2 id="faq">Questions</h2>
+${FAQ.map((f) => `<h3>${escape(f.q)}</h3>\n<p>${escape(f.a)}</p>`).join('\n')}
+
 <h2>More</h2>
 <ul>
 <li><a href="/docs">Docs</a>: setup for Claude and ChatGPT, example requests, limits and troubleshooting.</li>
@@ -119,14 +144,125 @@ export function landingPage(site: Site): string {
 <li><a href="${escape(site.source)}">Source code</a> (MIT license). Run your own copy on Cloudflare's free tier.</li>
 </ul>`,
 		`<script>document.getElementById('copy').addEventListener('click',function(){var t=document.getElementById('u').textContent;navigator.clipboard.writeText(t).then(()=>{this.textContent='Copied'},()=>{});});</script>`,
+		LANDING_DESCRIPTION,
+		{ path: '/', head: jsonLd(landingData(site)) },
 	);
+}
+
+const LANDING_DESCRIPTION =
+	"A free, hosted, unofficial Kroger MCP server. Connect Claude or ChatGPT with one URL (no Kroger API key, no install), search your store, review photo cards, and fill your own pickup cart at Kroger, Smith's, King Soopers, Fred Meyer, Ralphs and more.";
+
+// Shown on the landing page and repeated as FAQPage data, so both say the same thing.
+const FAQ: { q: string; a: string }[] = [
+	{
+		q: 'Is there a Kroger MCP server I can use without a developer account?',
+		a: "Yes. This one is hosted: paste its URL into Claude or ChatGPT as a custom connector and sign in with your own store account. There's no Kroger API key to register and nothing to install. Most other Kroger MCP servers run on your own computer and need you to create a Kroger developer app first.",
+	},
+	{
+		q: 'Is this an official Kroger product?',
+		a: "No. It's an independent, open-source project that uses Kroger's public developer API. It is not affiliated with, endorsed by or sponsored by The Kroger Co.",
+	},
+	{
+		q: 'Which AI apps does it work with?',
+		a: 'Claude (web, desktop and mobile) and ChatGPT, plus any MCP client that supports remote servers with OAuth sign-in. In Claude, the picks show up as photo cards in the chat.',
+	},
+	{
+		q: 'Which stores does it work with?',
+		a: `Stores that use a Kroger sign-in: ${STORES}.`,
+	},
+	{
+		q: 'Can it check out or place an order?',
+		a: "No. It adds items to your pickup cart only after you confirm the list. You review the cart, pick a pickup time and pay on your store's own website or app.",
+	},
+	{
+		q: 'Does it cost anything?',
+		a: 'No. The server is free and the code is MIT-licensed, so you can also run your own copy on Cloudflare\'s free tier.',
+	},
+	{
+		q: 'What data does it keep?',
+		a: 'Only your encrypted sign-in tokens, your chosen store and a 24-hour record of what it added. Searches are not stored, and everything is deleted when you disconnect or after 90 days without use.',
+	},
+];
+
+function landingData(site: Site): unknown[] {
+	return [
+		{
+			'@context': 'https://schema.org',
+			'@type': 'SoftwareApplication',
+			name: site.name,
+			alternateName: ['Kroger MCP server', 'Unofficial Kroger MCP server', 'Grocery MCP'],
+			description: LANDING_DESCRIPTION,
+			url: site.origin + '/',
+			image: site.origin + '/og.png',
+			applicationCategory: 'LifestyleApplication',
+			applicationSubCategory: 'MCP server',
+			operatingSystem: 'Web',
+			isAccessibleForFree: true,
+			offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+			license: 'https://opensource.org/licenses/MIT',
+			codeRepository: site.source,
+			sameAs: [site.source],
+			author: { '@type': 'Person', name: 'josephcoz', url: 'https://github.com/josephcoz' },
+		},
+		{
+			'@context': 'https://schema.org',
+			'@type': 'FAQPage',
+			mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+		},
+	];
+}
+
+// JSON-LD in a script tag; "<" is escaped so the data can never close the tag.
+function jsonLd(items: unknown[]): string {
+	return items.map((d) => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>\n`).join('');
+}
+
+const PUBLIC_PAGES = ['/', '/docs', '/privacy-policy', '/terms'];
+
+export function sitemapXml(site: Site): string {
+	const urls = PUBLIC_PAGES.map((p) => `<url><loc>${escape(site.origin + p)}</loc></url>`).join('');
+	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>\n`;
+}
+
+export function robotsTxt(site: Site): string {
+	const allow = [...PUBLIC_PAGES.map((p) => (p === '/' ? '/$' : p)), '/logo.svg', '/favicon.svg', '/og.png', '/sitemap.xml', '/llms.txt'];
+	return `User-agent: *\n${allow.map((p) => `Allow: ${p}`).join('\n')}\nDisallow: /\n\nSitemap: ${site.origin}/sitemap.xml\n`;
+}
+
+// llms.txt (llmstxt.org): a plain summary for AI assistants and answer engines.
+export function llmsTxt(site: Site): string {
+	return `# ${site.name}
+
+> ${LANDING_DESCRIPTION}
+
+- MCP server URL (Streamable HTTP, OAuth sign-in): ${site.origin}/mcp
+- Source code (MIT): ${site.source}
+- Unofficial: not affiliated with, endorsed by or sponsored by The Kroger Co.
+
+## What it does
+
+Lets an AI assistant find a user's Kroger-family store, search its catalog (prices, promos, stock, aisle), show the picks as photo cards, and add a list the user has confirmed to that user's own pickup cart. It cannot check out, pay, read the cart or remove items; the user checks out on the store's site or app.
+
+Stores: ${STORES}.
+
+## Docs
+
+- [Setup for Claude and ChatGPT](${site.origin}/docs#connect)
+- [How a shopping session works](${site.origin}/docs#shopping)
+- [Privacy policy](${site.origin}/privacy-policy)
+- [Terms of use](${site.origin}/terms)
+
+## FAQ
+
+${FAQ.map((f) => `### ${f.q}\n\n${f.a}`).join('\n\n')}
+`;
 }
 
 export function docsPage(site: Site): string {
 	const mcpUrl = `${site.origin}/mcp`;
 	return layout(
 		site,
-		`Docs · ${site.name}`,
+		`Docs: connect the Kroger MCP server to Claude or ChatGPT · ${site.name}`,
 		`<h1>Docs</h1>
 <p class="lede">How to connect ${escape(site.name)} to your AI assistant and shop with it.</p>
 <p><strong>Server URL:</strong> <code>${escape(mcpUrl)}</code></p>
@@ -198,7 +334,8 @@ export function docsPage(site: Site): string {
 <p>Questions, bugs and ideas: open an issue on <a href="${escape(site.source)}/issues">GitHub</a>. Please don't post personal details there. To report a security problem privately, use the repository's <a href="${escape(site.source)}/security">Security</a> tab.</p>
 <p>This server can't help with orders, pickup times, payments or account problems; contact your store for those.</p>`,
 		'',
-		`How to connect ${site.name} to Claude or ChatGPT and use it to shop at Kroger-family stores.`,
+		`How to connect the ${site.name} server to Claude or ChatGPT (no Kroger API key needed) and use it to shop at Kroger-family stores.`,
+		{ path: '/docs' },
 	);
 }
 
@@ -263,6 +400,7 @@ export function privacyPolicyPage(site: Site): string {
 <p>Open an issue on <a href="${escape(site.source)}/issues">GitHub</a> (please don't post personal details there), or report privately through the repository's <a href="${escape(site.source)}/security">Security</a> tab.</p>`,
 		'',
 		`What ${site.name} stores, why, for how long, and how to delete it.`,
+		{ path: '/privacy-policy' },
 	);
 }
 
@@ -303,6 +441,7 @@ export function termsPage(site: Site): string {
 <p>These terms may be updated here with a new effective date. Questions: open an issue on <a href="${escape(site.source)}/issues">GitHub</a>.</p>`,
 		'',
 		`Terms of use for the hosted ${site.name} server.`,
+		{ path: '/terms' },
 	);
 }
 

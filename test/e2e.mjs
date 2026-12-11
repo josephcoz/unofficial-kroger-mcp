@@ -192,6 +192,22 @@ try {
 		assert.equal(logo.status, 200);
 		assert.equal(logo.headers.get('content-type'), 'image/svg+xml');
 		assert.match(await logo.text(), /#D31245/);
+		// Search and answer-engine basics: canonical, social card, structured data, sitemap, llms.txt.
+		assert.match(home, new RegExp(`<link rel="canonical" href="${ORIGIN}/">`));
+		assert.match(home, /<meta property="og:image" content="[^"]+\/og\.png">/);
+		const ld = [...home.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((x) => JSON.parse(x[1]));
+		assert.deepEqual(ld.map((d) => d['@type']), ['SoftwareApplication', 'FAQPage']);
+		assert.ok(ld[1].mainEntity.length >= 5);
+		assert.match(home, /<h2 id="faq">/);
+		const og = await fetch(`${ORIGIN}/og.png`);
+		assert.equal(og.headers.get('content-type'), 'image/png');
+		assert.deepEqual([...new Uint8Array(await og.arrayBuffer()).slice(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+		const sitemap = await (await fetch(`${ORIGIN}/sitemap.xml`)).text();
+		for (const p of ['/', '/docs', '/privacy-policy', '/terms']) assert.ok(sitemap.includes(`<loc>${ORIGIN}${p}</loc>`), p);
+		const robots = await (await fetch(`${ORIGIN}/robots.txt`)).text();
+		assert.match(robots, new RegExp(`Sitemap: ${ORIGIN}/sitemap.xml`));
+		assert.match(robots, /Disallow: \/\n/);
+		assert.match(await (await fetch(`${ORIGIN}/llms.txt`)).text(), new RegExp(`${ORIGIN}/mcp`));
 		const old = await fetch(`${ORIGIN}/privacy`, { redirect: 'manual' });
 		assert.equal(old.status, 301);
 		assert.equal(old.headers.get('location'), `${ORIGIN}/privacy-policy`);
@@ -234,6 +250,10 @@ try {
 			'set_preferred_store',
 			'show_products',
 		]);
+		for (const t of list.body.result.tools) {
+			assert.ok(t.annotations?.title, `${t.name} has annotations.title`);
+			assert.ok(t.annotations.readOnlyHint === true || t.annotations.destructiveHint === true, `${t.name} has a read-only or destructive hint`);
+		}
 		const show = list.body.result.tools.find((t) => t.name === 'show_products');
 		const uri = show._meta?.ui?.resourceUri;
 		assert.equal(uri, 'ui://grocery/products-view.html');
